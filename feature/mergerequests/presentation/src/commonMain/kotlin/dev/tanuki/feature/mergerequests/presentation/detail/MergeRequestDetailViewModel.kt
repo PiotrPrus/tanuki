@@ -183,17 +183,21 @@ class MergeRequestDetailViewModel(
 
     private fun merge() {
         if (_state.value.actionInProgress) return
+        val sha = _state.value.mergeRequest?.sha ?: return
         _state.update { it.copy(isMerging = true) }
         viewModelScope.launch {
-            repository.merge(projectId, iid)
+            repository.merge(projectId, iid, sha)
                 .onSuccess {
                     _state.update { it.copy(isMerging = false) }
                     _events.send(MergeRequestDetailEvent.ShowMessage("Merged"))
                     reload()
                 }
-                .onFailure {
+                .onFailure { error ->
                     _state.update { it.copy(isMerging = false) }
-                    _events.send(MergeRequestDetailEvent.ShowMessage("Couldn't merge — it may not be mergeable yet"))
+                    _events.send(MergeRequestDetailEvent.ShowMessage("Couldn't merge: ${error.reason}"))
+                    // Reload everything, not just the MR: the head SHA sent with a merge must
+                    // always match the diffs and commits the user is looking at.
+                    reload()
                 }
         }
     }

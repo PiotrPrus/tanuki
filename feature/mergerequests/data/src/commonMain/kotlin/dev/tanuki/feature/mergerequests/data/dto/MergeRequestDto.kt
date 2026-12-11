@@ -15,6 +15,7 @@ data class MergeRequestDto(
     @SerialName("source_branch") val sourceBranch: String,
     @SerialName("target_branch") val targetBranch: String,
     val draft: Boolean = false,
+    val sha: String? = null,
     @SerialName("has_conflicts") val hasConflicts: Boolean = false,
     @SerialName("user_notes_count") val userNotesCount: Int = 0,
     @SerialName("detailed_merge_status") val detailedMergeStatus: String? = null,

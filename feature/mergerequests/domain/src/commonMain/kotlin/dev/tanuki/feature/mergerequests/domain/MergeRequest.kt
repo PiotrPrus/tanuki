@@ -31,6 +31,8 @@ data class MergeRequest(
     val mergeError: String?,
     /** How many commits the source branch is behind the target (null if unknown). */
     val commitsBehind: Int?,
+    /** Head commit of the source branch. Sent with a merge so only reviewed commits go in. */
+    val sha: String? = null,
 )
 
 /** The MR's lifecycle state, from GitLab's `state` field. */
