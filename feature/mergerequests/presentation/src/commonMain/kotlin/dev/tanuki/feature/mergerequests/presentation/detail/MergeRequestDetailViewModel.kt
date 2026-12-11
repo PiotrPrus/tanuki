@@ -195,9 +195,9 @@ class MergeRequestDetailViewModel(
                 .onFailure { error ->
                     _state.update { it.copy(isMerging = false) }
                     _events.send(MergeRequestDetailEvent.ShowMessage("Couldn't merge: ${error.reason}"))
-                    // Pick up what changed (e.g. a new head SHA) before the user tries again.
-                    repository.getMergeRequest(projectId, iid)
-                        .onSuccess { fresh -> _state.update { it.copy(mergeRequest = fresh) } }
+                    // Reload everything, not just the MR: the head SHA sent with a merge must
+                    // always match the diffs and commits the user is looking at.
+                    reload()
                 }
         }
     }
