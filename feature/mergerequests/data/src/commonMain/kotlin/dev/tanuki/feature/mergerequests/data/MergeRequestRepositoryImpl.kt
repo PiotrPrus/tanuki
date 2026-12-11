@@ -32,6 +32,14 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.put
+import dev.tanuki.feature.mergerequests.domain.MergeError
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.isSuccess
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 class MergeRequestRepositoryImpl(
     private val httpClient: HttpClient,
@@ -77,10 +85,24 @@ class MergeRequestRepositoryImpl(
             httpClient.post("projects/$projectId/merge_requests/$iid/approve")
         }
 
-    override suspend fun merge(projectId: Long, iid: Long): EmptyResult<DataError.Remote> =
-        safeCallEmpty {
-            httpClient.put("projects/$projectId/merge_requests/$iid/merge")
+    // Not safeCallEmpty: that reduces a refusal to an error category, and GitLab's reason is
+    // what tells the user how to fix it.
+    override suspend fun merge(projectId: Long, iid: Long, sha: String): EmptyResult<MergeError> {
+        val response = try {
+            // The SHA is mandatory for groups that require it on the merge API.
+            httpClient.put("projects/$projectId/merge_requests/$iid/merge") {
+                parameter("sha", sha)
+            }
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            return Result.Failure(MergeError("no response from GitLab"))
         }
+        if (response.status.isSuccess()) return Result.Success(Unit)
+        val message = runCatching {
+            Json.parseToJsonElement(response.bodyAsText()).jsonObject["message"]?.jsonPrimitive?.content
+        }.getOrNull()
+        return Result.Failure(MergeError(message ?: "HTTP ${response.status}"))
+    }
 
     override suspend fun rebase(projectId: Long, iid: Long, skipCi: Boolean): EmptyResult<DataError.Remote> =
         safeCallEmpty {

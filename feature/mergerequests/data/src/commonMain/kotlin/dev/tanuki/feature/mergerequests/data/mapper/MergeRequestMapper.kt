@@ -44,6 +44,7 @@ fun MergeRequestDto.toMergeRequest(): MergeRequest = MergeRequest(
     rebaseInProgress = rebaseInProgress,
     mergeError = mergeError,
     commitsBehind = divergedCommitsCount,
+    sha = sha,
 )
 
 private fun String?.toMergeStatus(isDraft: Boolean, hasConflicts: Boolean): MergeStatus = when {

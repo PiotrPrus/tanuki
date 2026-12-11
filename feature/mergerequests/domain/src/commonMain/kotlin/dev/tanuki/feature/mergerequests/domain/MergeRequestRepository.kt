@@ -19,7 +19,7 @@ interface MergeRequestRepository {
     suspend fun getDiffs(projectId: Long, iid: Long): Result<List<FileDiff>, DataError.Remote>
 
     suspend fun approve(projectId: Long, iid: Long): EmptyResult<DataError.Remote>
-    suspend fun merge(projectId: Long, iid: Long): EmptyResult<DataError.Remote>
+    suspend fun merge(projectId: Long, iid: Long, sha: String): EmptyResult<MergeError>
 
     /** Rebase the MR's source branch onto its target. Async on GitLab's side ([MergeRequest.rebaseInProgress]). */
     suspend fun rebase(projectId: Long, iid: Long, skipCi: Boolean): EmptyResult<DataError.Remote>
